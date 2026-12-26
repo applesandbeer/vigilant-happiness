@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Joystick test</title>
+<style>
+@font-face{font-family:Barlow;font-weight:600;src:url(barlow-600.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:700;src:url(barlow-700.woff2) format("woff2")}
+:root{--ink:#fff4e4;--panel:#2a1710;--ember:#ff8a2a;--plane:#f2b41c;--good:#8fdc6a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--panel);color:var(--ink);font:600 19px/1.45 Barlow,"Arial Narrow",Arial,sans-serif}
+button{font:700 20px/1 Barlow,Arial,sans-serif;color:#2a1710;background:var(--ember);border:0;border-radius:10px;padding:13px 20px;min-height:46px;cursor:pointer}
+button.quiet{background:#ffffff24;color:var(--ink)}
+button:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:3px}
+h1,h2,p{margin:0}
+[hidden]{display:none!important}
+#sky{position:relative;height:100vh;min-height:620px;overflow:hidden;background:#8d7360}
+#world{position:absolute;inset:-22%;background:url(forest.jpg) center/cover;will-change:transform}
+#fx{position:absolute;inset:0;width:100%;height:100%}
+#plane{position:absolute;left:50%;top:44%;width:min(52vw,720px);will-change:transform}
+#top{position:absolute;inset:0 0 auto;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding:22px 30px}
+h1{font-size:42px;line-height:1.05;text-shadow:0 1px 12px #2a1710}
+#gauge{background:#2a1710d9;border-radius:12px;padding:6px 18px 8px;font-size:32px;font-weight:700;line-height:1.15}
+#gauge small{font-size:19px;font-weight:600;opacity:.75;margin-left:6px}
+#card{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);width:min(1000px,calc(100% - 40px));background:#2a1710ee;border-radius:18px;display:grid;grid-template-columns:330px 1fr;gap:26px;align-items:center;padding:18px 28px 18px 18px}
+#stick{display:block;width:100%;background:#f1dcc0;border-radius:12px}
+#say{font-size:40px;font-weight:700;line-height:1.08;text-wrap:balance}
+#more{margin-top:8px;font-size:21px;line-height:1.35;color:#f3d9bd}
+#dots{display:flex;gap:7px;margin-top:14px}
+#dots i{height:9px;flex:1;max-width:46px;border-radius:5px;background:#ffffff2b}
+#dots i.on{background:var(--good)}#dots i.skip{background:#ffffff70}#dots i.now{background:var(--ember)}
+#btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+main{max-width:1060px;margin:0 auto;padding:44px 30px 70px;display:grid;gap:46px}
+h2{font-size:31px;line-height:1.1;margin-bottom:12px}
+#res{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start}
+textarea{width:100%;height:150px;background:#1a0d08;color:var(--ink);border:1px solid #ffffff33;border-radius:10px;padding:12px;font:15px/1.45 ui-monospace,Menlo,monospace;resize:vertical}
+#raw{display:grid;grid-template-columns:1fr 1fr;gap:34px}
+.ax{display:grid;grid-template-columns:128px 1fr 58px;gap:12px;align-items:center;margin:9px 0}
+.ax b{position:relative;height:14px;border-radius:7px;background:#ffffff1f;overflow:hidden}
+.ax b:before{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#ffffff40}
+.ax i{position:absolute;top:0;bottom:0;background:var(--plane)}
+.ax span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#keys{display:flex;flex-wrap:wrap;gap:9px;margin-top:9px}
+#keys i{font-style:normal;font-weight:700;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#ffffff1f}
+#keys i.on{background:var(--ember);color:#2a1710}
+#help ol{margin:0;padding-left:26px;max-width:66ch}#help li{margin:9px 0;padding-left:5px}
+.dim{color:#dcbfa3}
+@media(max-width:860px){#card{grid-template-columns:1fr;padding:16px}#stick{max-width:230px}#say{font-size:30px}#raw,#res{grid-template-columns:1fr}h1{font-size:32px}#plane{top:26%;width:78vw}}
+</style>
+</head>
+<body>
+<section id="sky" aria-label="Test flight">
+  <div id="world"></div>
+  <canvas id="fx"></canvas>
+  <img id="plane" src="plane.webp" alt="">
+  <div id="top"><h1>Joystick test</h1><div id="gauge" hidden><span id="kn">110</span><small>knots</small></div></div>
+  <div id="card">
+    <svg id="stick" viewBox="0 0 330 230" role="img" aria-label="Drawing of the joystick showing what to move">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.1" markerHeight="3.1" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e2560d"/></marker></defs>
+      <path d="M22 176L40 128H132L144 176Q144 200 124 202H42Q20 200 22 176Z" fill="#33363b"/><path d="M72 134H98L102 188H68Z" fill="#17191c"/>
+      <g id="thr"><rect x="76" y="118" width="18" height="44" rx="5" fill="#5d636b"/><path d="M50 92Q50 82 60 82H112Q124 82 124 94V112Q124 124 112 124H64Q50 124 50 110Z" fill="#23262a"/><path id="thrH" d="M56 90H118V97H56Z" fill="#8a9099"/><circle cx="68" cy="110" r="5" fill="#8a9099"/><circle cx="84" cy="110" r="5" fill="#8a9099"/><circle cx="100" cy="110" r="5" fill="#8a9099"/></g>
+      <path d="M164 178L184 138H292L310 178Q312 204 290 206H186Q162 204 164 178Z" fill="#33363b"/><ellipse cx="238" cy="160" rx="40" ry="17" fill="#17191c"/><ellipse cx="238" cy="157" rx="30" ry="11" fill="#4a4f56"/>
+      <g id="joy"><path d="M226 158Q221 116 218 92Q214 58 224 44Q238 30 254 42Q264 56 260 86Q256 116 251 158Z" fill="#23262a"/><path d="M228 62Q240 56 252 62L250 70Q240 65 230 70Z" fill="#5d636b"/>
+        <g id="hat"><circle cx="239" cy="48" r="9" fill="#8a9099"/><circle id="hatTop" cx="239" cy="47" r="5.5" fill="#c9ced4"/></g><path id="trig" d="M219 72Q206 78 207 96Q208 106 216 106L221 104Z" fill="#c8321f"/></g>
+      <g id="arrow" fill="none" stroke="#e2560d" stroke-width="8" stroke-linecap="round" marker-end="url(#ah)"><path id="arr" d=""/></g>
+    </svg>
+    <div aria-live="polite"><div id="say"></div><p id="more"></p><div id="dots" hidden></div><div id="btns"><button id="skip" class="quiet" hidden>Skip this one</button><button id="copy" hidden>Copy the results</button><button id="again" class="quiet" hidden>Start the test again</button></div></div>
+  </div>
+</section>
+<main>
+  <section id="results" hidden><h2>Results</h2><p class="dim" style="margin-bottom:12px">Paste these to Claude. They tell the game which part of the joystick does what.</p><div id="res"><textarea id="out" readonly aria-label="Test results"></textarea><button id="copy2">Copy</button></div></section>
+  <section id="help"><h2>If nothing happens</h2><ol>
+    <li>Unplug the joystick. Find the small switch on its base marked PC and Xbox, and slide it to <b>PC</b>. Then plug it straight back in without touching the stick.</li>
+    <li>Click once on this page, then squeeze the trigger. Browsers hide a joystick until you press one of its buttons.</li>
+    <li>Plug the cable straight into the Mac, or try another adapter if you use one.</li>
+    <li>If your Mac asks whether to allow the accessory to connect, choose Allow.</li>
+    <li>Try the other browser: open this page in Chrome if you are in Safari, or in Safari if you are in Chrome.</li></ol></section>
+  <section id="live" hidden><h2>What the joystick is sending</h2><p class="dim" id="who"></p><div id="raw" style="margin-top:14px"><div id="axes"></div><div><div>Buttons light up when pressed</div><div id="keys"></div></div></div></section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), KEY = 'flight-game.joystick';
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// The guided test. "dir" steps wait for a push that is held; "mark" steps are confirmed with the trigger.
+const STEPS = [
+  { id: 'fire', say: 'Squeeze the trigger', more: 'Use your pointer finger.', art: 'trig' },
+  { id: 'roll', end: 'neg', say: 'Push the stick left', more: 'All the way over. Hold it there.', arr: 'M205 24L170 24' },
+  { id: 'roll', end: 'pos', say: 'Now push it right', more: 'All the way over. Hold it there.', arr: 'M272 24L307 24' },
+  { id: 'pitch', end: 'pos', say: 'Pull the stick back', more: 'Pull it toward your tummy and hold it.', arr: 'M292 70L292 118' },
+  { id: 'pitch', end: 'neg', say: 'Now push it forward', more: 'Push it away from you and hold it.', arr: 'M292 118L292 70' },
+  { id: 'yaw', end: 'neg', say: 'Twist the stick left', more: 'Turn it like a door knob, then hold it.', arr: 'M290 128Q238 158 192 122' },
+  { id: 'yaw', end: 'pos', say: 'Now twist it right', more: 'Turn it the other way and hold it.', arr: 'M188 128Q238 158 284 122' },
+  { id: 'throttle', mark: 'full', say: 'Push the throttle forward', more: 'It’s the big handle on the left. Push it all the way, then squeeze the trigger.', arr: 'M28 118L28 72', art: 'thrH' },
+  { id: 'throttle', mark: 'idle', say: 'Pull the throttle back', more: 'All the way back, then squeeze the trigger.', arr: 'M28 72L28 118', art: 'thrH' },
+  { id: 'hat', say: 'Push the little hat up', more: 'It’s the small round button on top of the stick. Use your thumb.', art: 'hatTop' },
+];
+let phase = 'wait', step = 0, map = {}, skipped = new Set(), idx = null, id = '', rest = [], lo = [], hi = [], was = [], hold = null, note = '', since = performance.now(), last = since, armed = false, seenAt = 0;
+let axN = 0, btN = 0, kind = '';
+const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} }, del() { try { localStorage.removeItem(KEY); } catch {} } };
+const ours = s => /044f|thrustmaster|hotas/i.test(s);
+
+function pads() { try { return [...(navigator.getGamepads?.() || [])].filter(p => p && p.connected !== false); } catch { return []; } }
+function pick() { const all = pads(); if (!all.length) return null; const cur = all.find(p => p.index === idx), busy = all.find(p => p.buttons.some(b => b.pressed)), best = all.find(p => ours(p.id)); if (best) return best; if (busy && phase !== 'test') return busy; return cur || all[0]; }
+
+// turn a raw axis into -1..1 using what the test learned
+function read(p, k) { const m = map[k]; if (!m) return 0; const v = p.axes[m.axis] ?? m.rest; if (k === 'throttle') return clamp((v - m.idle) / (m.full - m.idle), 0, 1); const d = v - m.rest, e = m.pos === undefined ? 2 * m.rest - m.neg : m.pos, n = m.neg === undefined ? 2 * m.rest - m.pos : m.neg, t = d * (e - m.rest) > 0 ? d / (e - m.rest) : -d / (n - m.rest); return Math.abs(t) < .06 ? 0 : clamp(t, -1, 1); }
+const taken = i => Object.values(map).some(m => m.axis === i);
+
+function begin(p) { map = {}; skipped = new Set(); step = 0; phase = 'test'; note = ''; hold = null; armed = false; rest = [...p.axes]; lo = [...p.axes]; hi = [...p.axes]; since = performance.now(); store.del(); draw(); }
+function next() { step++; hold = null; note = ''; armed = false; since = performance.now(); if (step >= STEPS.length) finish(); draw(); }
+function finish() { phase = 'done'; store.set({ v: 1, id, axes: axN, buttons: btN, kind, map }); report(); }
+function report() {
+  const b = /Firefox\/\d+/.exec(navigator.userAgent) || /Edg\/\d+/.exec(navigator.userAgent) || /Chrome\/\d+/.exec(navigator.userAgent) || /Version\/[\d.]+/.exec(navigator.userAgent) || ['unknown'];
+  const r = v => typeof v === 'number' ? +v.toFixed(3) : v, m = {}; for (const k in map) m[k] = Object.fromEntries(Object.entries(map[k]).map(([a, v]) => [a, r(v)]));
+  $('out').value = JSON.stringify({ joystick: id, computer: /Mac/.test(navigator.platform + navigator.userAgent) ? 'Mac' : navigator.platform, browser: b[0].replace('Version', 'Safari'), layout: kind || 'raw', axes: axN, buttons: btN, map: m, skipped: [...skipped] }, null, 1);
+}
+
+function learn(p, now) {
+  const s = STEPS[step], down = p.buttons.map(b => b.pressed), fresh = down.findIndex((d, i) => d && !was[i]);
+  p.axes.forEach((v, i) => { lo[i] = Math.min(lo[i] ?? v, v); hi[i] = Math.max(hi[i] ?? v, v); });
+  if (!armed) { if (!down.some(Boolean) || now - since > 4000) armed = true; else return; } // let go of the last button first
+  if (s.id === 'fire') { if (fresh >= 0) { map.fire = { button: fresh }; rest = [...p.axes]; next(); } return; }
+  if (s.mark) {
+    if (map.fire ? fresh !== map.fire.button : fresh < 0) return;
+    if (s.mark === 'full') { s.snap = [...p.axes]; return next(); }
+    let i = -1, d = .4; p.axes.forEach((v, k) => { const q = Math.abs(v - STEPS[step - 1].snap[k]); if (!taken(k) && Math.abs(rest[k]) <= 1.01 && q > d) { d = q; i = k; } });
+    if (i < 0) { step--; hold = null; armed = false; since = now; note = 'That didn’t move enough. Let’s try it again.'; return draw(); }
+    const idle = p.axes[i], up = STEPS[step - 1].snap[i] > idle; map.throttle = { axis: i, idle: up ? Math.min(idle, lo[i]) : Math.max(idle, hi[i]), full: up ? hi[i] : lo[i] }; return next();
+  }
+  if (s.id === 'hat') {
+    if (fresh >= 0 && fresh !== map.fire?.button) { map.hat = { button: fresh }; return next(); }
+    const i = p.axes.findIndex((v, k) => !taken(k) && (Math.abs(rest[k]) > 1.01 ? Math.abs(v) <= 1.01 : Math.abs(v - rest[k]) > .55)); if (i < 0) { hold = null; return; }
+    if (!hold || hold.i !== i) hold = { i, t: now }; if (now - hold.t > 200) { map.hat = { axis: i, up: p.axes[i], rest: rest[i] }; next(); } return;
+  }
+  const m = map[s.id], other = m && (m.neg ?? m.pos); let i = -1, d = .55;
+  if (m) { const v = p.axes[m.axis] - m.rest; if (v * (other - m.rest) < 0 && Math.abs(v) > d) i = m.axis; }
+  else p.axes.forEach((v, k) => { const q = Math.abs(v - rest[k]); if (!taken(k) && Math.abs(rest[k]) <= 1.01 && Math.abs(v) <= 1.01 && q > d) { d = q; i = k; } });
+  if (i < 0) { hold = null; return; }
+  if (!hold || hold.i !== i) hold = { i, t: now, v: p.axes[i] }; if (Math.abs(p.axes[i] - rest[i]) > Math.abs(hold.v - rest[i])) hold.v = p.axes[i];
+  if (now - hold.t > 450) { map[s.id] = { ...(m || { axis: i, rest: rest[i] }), [s.end]: hold.v }; next(); }
+}
+
+function draw() {
+  const s = STEPS[step], test = phase === 'test', done = phase === 'done';
+  $('dots').hidden = !test; $('skip').hidden = !test; $('copy').hidden = $('again').hidden = !done; $('results').hidden = !done;
+  if (phase === 'wait') { $('say').textContent = 'Plug in the joystick, then squeeze the trigger'; $('more').textContent = 'Slide the little switch on its base to PC before you plug it in.'; }
+  if (phase === 'none') { $('say').textContent = 'This browser can’t see joysticks'; $('more').textContent = 'Open this page in Chrome or Safari on the Mac.'; }
+  if (test) { $('say').textContent = s.say; $('more').textContent = note || s.more; $('dots').innerHTML = STEPS.map((q, i) => `<i class="${i === step ? 'now' : i < step ? (skipped.has(q.id) ? 'skip' : 'on') : ''}"></i>`).join(''); }
+  if (done) { const n = Object.keys(map).length; $('say').textContent = n > 3 ? 'It works! Go fly' : 'Test finished'; $('more').textContent = n > 3 ? 'Steer the plane and squeeze the trigger to drop water. Then copy the results for Claude.' : 'Some parts were skipped. You can copy the results or start again.'; }
+  $('arr').setAttribute('d', test && s.arr || ''); $('arrow').style.display = test && s.arr ? '' : 'none';
+  for (const [a, c] of [['trig', '#c8321f'], ['thrH', '#8a9099'], ['hatTop', '#c9ced4']]) $(a).setAttribute('fill', test && s.art === a ? '#ff7a1a' : c);
+}
+
+// live readout
+function readout(p) {
+  if (p.axes.length !== $('axes').children.length || p.buttons.length !== $('keys').children.length) { $('axes').innerHTML = p.axes.map((_, i) => `<div class="ax"><span></span><b><i></i></b><span></span></div>`).join(''); $('keys').innerHTML = p.buttons.map((_, i) => `<i>${i}</i>`).join(''); }
+  const nm = { roll: 'left / right', pitch: 'back / forward', yaw: 'twist', throttle: 'throttle', hat: 'hat' };
+  p.axes.forEach((v, i) => { const e = $('axes').children[i], k = Object.keys(map).find(q => map[q].axis === i), c = clamp(v, -1, 1); e.children[0].textContent = nm[k] || `Axis ${i}`; const f = e.children[1].firstChild; f.style.left = (c < 0 ? 50 + c * 50 : 50) + '%'; f.style.width = Math.abs(c) * 50 + '%'; e.children[2].textContent = v.toFixed(2); });
+  p.buttons.forEach((b, i) => $('keys').children[i].classList.toggle('on', b.pressed));
+}
+
+// ---- the test flight
+const cv = $('fx'), g = cv.getContext('2d'), F = { x: 0, y: 0, roll: 0, yaw: 0, sp: .4 }, drops = [], wisps = []; let W = 0, H = 0;
+const fit = () => { const r = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * r; cv.height = H * r; g.setTransform(r, 0, 0, r, 0, 0); }; addEventListener('resize', fit); fit();
+const puff = c => { const e = document.createElement('canvas'); e.width = e.height = 64; const x = e.getContext('2d'), q = x.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, `rgba(${c},.9)`); q.addColorStop(.45, `rgba(${c},.45)`); q.addColorStop(1, `rgba(${c},0)`); x.fillStyle = q; x.fillRect(0, 0, 64, 64); return e; }, WATER = puff('244,248,250'), HAZE = puff('214,190,168');
+function fly(p, dt, now) {
+  const mapped = map.roll || map.pitch, ax = p ? (map.roll ? read(p, 'roll') : mapped ? 0 : clamp(p.axes[0] || 0, -1, 1)) : 0, ay = p ? (map.pitch ? read(p, 'pitch') : mapped ? 0 : clamp(p.axes[1] || 0, -1, 1)) : 0, tw = p ? read(p, 'yaw') : 0, th = p && map.throttle ? read(p, 'throttle') : .4, k = 1 - Math.exp(-dt * 4.5);
+  F.roll += (ax - F.roll) * k; F.yaw += (tw - F.yaw) * k; F.sp += (th - F.sp) * k * .6; F.x = clamp(F.x + (F.roll * .75 + F.yaw * .3) * dt, -1, 1) * (1 - dt * .55); F.y = clamp(F.y + (ay - F.y) * k * .5, -1, 1);
+  const bob = still ? 0 : Math.sin(now / 900) * .012, w = $('plane').clientWidth, px = W * (.5 + F.x * .32), py = H * (parseFloat(getComputedStyle($('plane')).top) / H - F.y * .17 + bob);
+  $('plane').style.transform = `translate(${px - W * .5 - w / 2}px,${-F.y * H * .17 + bob * H - w * .14}px) rotate(${F.roll * 34}deg) scale(${1 - F.sp * .1},${1 - F.sp * .1 + Math.abs(F.y) * .06})`;
+  $('world').style.transform = `translate(${(-F.x * 6 - F.yaw * 5)}%,${F.y * 6}%) rotate(${-F.roll * 7}deg) scale(${1.04 + F.sp * .07})`;
+  $('kn').textContent = Math.round(80 + F.sp * 100);
+  g.clearRect(0, 0, W, H);
+  if (!still) { if (p && Math.random() < dt * (5 + F.sp * 30)) wisps.push({ a: Math.random() * 6.28, r: .08, s: .5 + Math.random() }); for (let i = wisps.length; i--;) { const q = wisps[i]; q.r *= 1 + dt * (1 + F.sp * 3.2); if (q.r > 1.3) { wisps.splice(i, 1); continue; } const s = q.r * 190 * q.s, a = q.a - F.roll * .12; g.globalAlpha = Math.min(.22, q.r * .3); g.drawImage(HAZE, W * .5 + Math.cos(a) * q.r * W * .62 - s / 2, H * .34 + Math.sin(a) * q.r * W * .5 - s / 2, s, s); } }
+  const f = map.fire && p && phase === 'done' && p.buttons[map.fire.button]?.pressed; if (f) for (let i = 0; i < 5; i++) drops.push({ x: px + (Math.random() - .5) * w * .05, y: py + w * .03, vx: (Math.random() - .5) * 60 - F.roll * 50, vy: 130 + Math.random() * 130, s: w * .045, t: 0 });
+  for (let i = drops.length; i--;) { const q = drops[i]; q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 240 * dt; q.s += w * .16 * dt; if (q.t > 1.8 || q.y > H + 90) { drops.splice(i, 1); continue; } g.globalAlpha = .55 * (1 - q.t / 1.8); g.drawImage(WATER, q.x - q.s, q.y - q.s, q.s * 2, q.s * 2); } g.globalAlpha = 1;
+  // the drawing follows the real joystick
+  $('joy').setAttribute('transform', `translate(0 ${ay * 5}) rotate(${ax * 17} 238 158) translate(238 158) scale(${1 - Math.abs(tw) * .22} ${1 + ay * .07}) translate(-238 -158)`); $('thr').setAttribute('transform', `translate(0 ${map.throttle ? (1 - th) * 26 - 8 : 6})`);
+  $('trig').setAttribute('transform', map.fire && p?.buttons[map.fire.button]?.pressed ? 'translate(5 0)' : '');
+}
+
+function tick(now) {
+  const dt = clamp((now - last) / 1000, .001, .05); last = now; const p = phase === 'none' ? null : pick();
+  if (p) {
+    if (p.index !== idx || p.id !== id) { idx = p.index; id = p.id; axN = p.axes.length; btN = p.buttons.length; kind = p.mapping; was = []; $('who').textContent = id; $('live').hidden = $('gauge').hidden = false; $('help').hidden = true; const s = store.get(); if (s && s.id === id && s.axes === axN && s.map) { map = s.map; phase = 'done'; report(); draw(); } else begin(p); }
+    if (phase === 'test') learn(p, now); was = p.buttons.map(b => b.pressed); readout(p); seenAt = now;
+  } else if (idx !== null && now - seenAt > 400) { idx = null; id = ''; map = {}; phase = 'wait'; $('live').hidden = $('gauge').hidden = true; $('help').hidden = false; draw(); $('say').textContent = 'The joystick came unplugged'; $('more').textContent = 'Plug it back in, then squeeze the trigger.'; since = now; }
+  else if (phase === 'wait' && idx === null && now - since > 20000 && !$('more').dataset.hint) { $('more').dataset.hint = 1; $('more').textContent = 'Nothing yet? Scroll down for things to try.'; }
+  fly(p, dt, now); requestAnimationFrame(tick);
+}
+
+$('skip').onclick = () => { const s = STEPS[step].id; skipped.add(s); while (step < STEPS.length && STEPS[step].id === s) step++; step--; if (map[s] && map[s].axis !== undefined && s === 'throttle') delete map[s]; next(); };
+$('again').onclick = () => { const p = pick(); if (p) { begin(p); scrollTo({ top: 0 }); } };
+for (const b of [$('copy'), $('copy2')]) b.onclick = async () => { const t = b.textContent; let ok = true; try { await navigator.clipboard.writeText($('out').value); } catch { $('out').select(); try { ok = document.execCommand('copy'); } catch { ok = false; } } b.textContent = ok ? 'Copied' : 'Select the text and copy it'; setTimeout(() => b.textContent = t, 1800); };
+if (!navigator.getGamepads) phase = 'none';
+draw(); requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
