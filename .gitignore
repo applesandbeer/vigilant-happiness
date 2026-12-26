@@ -1,0 +1,3 @@
+node_modules/
+dist/
+joystick-test/joystick-test-single-file.html
